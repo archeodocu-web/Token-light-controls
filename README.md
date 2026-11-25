@@ -28,6 +28,5 @@ A standalone Foundry VTT V14 module that adds a flame button to the Token scene 
 - The quick torch backup is stored on each token under this module's flags. Use the panel's **Fackel aus** action to restore it. A manual **Auf Auswahl anwenden** replaces the quick-torch backup for those tokens.
 - If some tokens cannot be updated, verify that the current user has permission to update them. Failed token updates are reported in the panel and Foundry notifications.
 
-## Test status
+<img width="1456" height="1091" alt="Capture" src="https://github.com/user-attachments/assets/545069e0-262d-4f5c-83cf-4d63dbcf23f2" />
 
-The JavaScript syntax, manifest JSON and ZIP layout are validated locally. This package has not been run inside a live Foundry VTT world, so live UI behavior and permission interactions still need testing in your installation. Test on a duplicate scene/world first.
