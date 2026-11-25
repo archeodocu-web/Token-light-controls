@@ -1,0 +1,22 @@
+{
+  "id": "token-light-controls",
+  "title": "Token Light Controls — Classic Light",
+  "description": "A compact Light panel and quick torch control for selected Foundry VTT tokens.",
+  "version": "0.2.0",
+  "authors": [
+    {
+      "name": "Token Light Controls contributors"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.369",
+    "maximum": "14"
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/module.css"
+  ]
+}

@@ -1,0 +1,111 @@
+.tlc-panel {
+  position: fixed;
+  z-index: 10000;
+  width: 326px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  color: var(--color-text-light-primary, #ececec);
+  background: var(--color-cool-5, #202126);
+  border: 1px solid var(--color-border-dark-3, #50525a);
+  border-radius: 9px;
+  box-shadow: 0 12px 32px #0009;
+  font: 13px/1.35 var(--font-primary, "Signika", sans-serif);
+}
+
+.tlc-panel * { box-sizing: border-box; }
+.tlc-panel button,
+.tlc-panel input,
+.tlc-panel select { font: inherit; }
+
+.tlc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--color-cool-4, #343740);
+  border-bottom: 1px solid #ffffff18;
+  cursor: move;
+  user-select: none;
+}
+
+.tlc-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tlc-heading strong { display: block; font-size: 14px; letter-spacing: .01em; }
+.tlc-heading small { display: block; margin-top: 2px; color: #c4c6cd; font-size: 9px; letter-spacing: .16em; }
+.tlc-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #ffd08a;
+  background: #a44a2433;
+  border: 1px solid #e49a5b55;
+  border-radius: 7px;
+  font-size: 16px;
+}
+.tlc-close {
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 22px !important;
+  line-height: 1;
+  cursor: pointer;
+}
+.tlc-close:hover { background: #ffffff18; }
+
+.tlc-body { display: grid; gap: 12px; max-height: calc(100vh - 88px); padding: 12px; overflow-y: auto; }
+.tlc-selection-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 9px; background: #ffffff0a; border: 1px solid #ffffff15; border-radius: 6px; }
+.tlc-selection-label { color: #bfc2ca; }
+.tlc-selected-count { text-align: right; }
+.tlc-section { display: grid; gap: 10px; }
+.tlc-section-title { color: #c1c5ce; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.tlc-quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tlc-quick-actions button,
+.tlc-apply {
+  min-height: 34px;
+  padding: 7px 9px;
+  color: #f6f6f6;
+  background: #5d4a37;
+  border: 1px solid #997653;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tlc-quick-actions .tlc-off-button { background: #393c45; border-color: #636875; }
+.tlc-quick-actions button:hover, .tlc-apply:hover { filter: brightness(1.12); }
+.tlc-quick-actions button:disabled, .tlc-apply:disabled { opacity: .55; cursor: wait; }
+.tlc-help, .tlc-note { margin: -3px 0 0; color: #aeb2bc; font-size: 10px; line-height: 1.4; }
+
+.tlc-field { display: grid; gap: 5px; min-width: 0; }
+.tlc-field > span { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tlc-field output { color: #d8dbe2; font-variant-numeric: tabular-nums; }
+.tlc-field select,
+.tlc-color-hex {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 7px;
+  color: inherit;
+  background: #15171c;
+  border: 1px solid #656a75;
+  border-radius: 5px;
+}
+.tlc-range-field input[type="range"] { width: 100%; margin: 1px 0 0; accent-color: #d58b4c; }
+.tlc-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; background: #ffffff0a; border-radius: 6px; }
+.tlc-switch-row strong, .tlc-switch-row small { display: block; }
+.tlc-switch-row small { margin-top: 2px; color: #aeb2bc; font-size: 10px; }
+.tlc-switch-row input { width: 17px; height: 17px; accent-color: #d58b4c; }
+.tlc-color-row { display: grid; grid-template-columns: 45px 1fr; gap: 8px; }
+.tlc-color { width: 45px; height: 30px; padding: 2px; background: #15171c; border: 1px solid #656a75; border-radius: 5px; }
+.tlc-animation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tlc-footer { display: grid; gap: 7px; padding-top: 9px; border-top: 1px solid #ffffff1c; }
+.tlc-status { min-height: 15px; color: #bfc2ca; font-size: 10px; }
+.tlc-apply { width: 100%; color: #181512; background: #e1a96d; border-color: #f0c18b; font-weight: 700; }
+.tlc-note { text-align: center; }
+
+@media (max-width: 480px) {
+  .tlc-panel { width: min(326px, calc(100vw - 16px)); }
+}
