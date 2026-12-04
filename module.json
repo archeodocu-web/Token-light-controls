@@ -1,8 +1,8 @@
 {
   "id": "token-light-controls",
   "title": "Token Light Controls — Classic Light",
-  "description": "A compact Light panel and quick torch control for selected Foundry VTT tokens.",
-  "version": "0.2.0",
+  "description": "A compact Light panel plus a Torch-style flame button in the Token HUD, with per-token light backup and restore.",
+  "version": "0.3.0",
   "authors": [
     {
       "name": "Token Light Controls contributors"

@@ -109,3 +109,16 @@
 @media (max-width: 480px) {
   .tlc-panel { width: min(326px, calc(100vw - 16px)); }
 }
+
+/* Token HUD flame control, positioned at the top of the left HUD column. */
+.tlc-token-hud-torch {
+  cursor: pointer;
+}
+.tlc-token-hud-torch.active {
+  color: #ffd08a;
+  filter: drop-shadow(0 0 4px #e49a5b88);
+}
+.tlc-token-hud-torch:disabled {
+  opacity: .55;
+  cursor: wait;
+}

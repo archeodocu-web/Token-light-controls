@@ -1,32 +1,36 @@
-# Token Light Controls — Classic Light 0.2.0
+# Token Light Controls — Classic Light 0.3.0
 
-A standalone Foundry VTT V14 module that adds a flame button to the Token scene controls and opens a compact Light panel.
+A standalone Foundry VTT V14 module with a compact Light panel and a Torch-style flame button in the Token HUD. The flame button appears when you right-click a token and is placed at the top of the left HUD column.
 
 ## Included
 
-- Flame icon in the Token scene controls.
+- Flame button in the Token HUD (right-click a token).
+- The HUD flame button toggles the torch for that individual token.
+- The previous light configuration of that exact placed token is saved and restored when the torch is switched off. It does **not** restore the Actor's Prototype Token configuration.
+- Flame button in the Token scene controls to open the full panel.
 - Multi-selection: apply one light setup to all currently selected tokens.
-- Quick **Fackel an/aus** action.
-- When the quick torch is enabled, the token's existing light configuration is saved in a token flag and restored when the torch is switched off.
+- Quick **Fackel an/aus** and **Licht aus** actions in the panel.
 - Quick profiles: Fackel, Laterne, Kerze and Lichtzauber.
 - Light enabled/disabled, bright radius, dim radius, color, cone angle, animation type, animation speed and intensity.
 - Draggable panel; no external libraries or templates required.
 
 ## Install
 
-1. Close Foundry or disable the previous `token-light-controls` module.
-2. Extract the ZIP so the folder structure is `Data/modules/token-light-controls/module.json`.
-3. Remove the old `token-light-controls` folder before copying this version. Do not put the new folder inside the old one.
+1. Disable and remove the previous `token-light-controls` folder.
+2. You may disable the separate `Torch` module; this version supplies its own Token HUD flame button.
+3. Extract this ZIP so the folder structure is `Data/modules/token-light-controls/module.json`.
 4. Restart Foundry VTT.
 5. Enable **Token Light Controls — Classic Light** in Add-on Modules.
-6. Select one or more tokens on a scene and click the flame icon in the Token scene controls.
+6. Right-click a token: the flame button appears at the top of the left side of the Token HUD. Click it to toggle the torch.
 
 ## Notes
 
-- Targets Foundry VTT V14. The scene-control registration follows the V14 `controls.tokens.tools` record and `SceneControlTool.onChange` API.
-- The module changes native token `light` data. It does not alter token vision/sight settings.
-- The quick torch backup is stored on each token under this module's flags. Use the panel's **Fackel aus** action to restore it. A manual **Auf Auswahl anwenden** replaces the quick-torch backup for those tokens.
-- If some tokens cannot be updated, verify that the current user has permission to update them. Failed token updates are reported in the panel and Foundry notifications.
+- Targets Foundry VTT V14 (manifest verified for 14.369).
+- The module changes native Token `light` data. It does not alter token vision/sight settings.
+- The per-token backup is stored in this module's flags and is restored when the HUD flame button or panel quick action turns the torch off.
+- Applying custom panel settings intentionally replaces the stored torch backup for those tokens, because the new settings become their current light configuration.
+- If a token cannot be updated, verify that the current user has permission to update it. Failures are reported in Foundry notifications and the console.
 
-<img width="1456" height="1091" alt="Capture" src="https://github.com/user-attachments/assets/545069e0-262d-4f5c-83cf-4d63dbcf23f2" />
+## Test status
 
+The JavaScript syntax, manifest JSON and ZIP layout are validated locally. This package has not been run inside a live Foundry VTT world, so the Token HUD DOM placement and live permission interactions still need testing in your installation. Test on a duplicate scene/world first.

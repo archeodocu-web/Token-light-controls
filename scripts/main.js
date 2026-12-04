@@ -1,5 +1,5 @@
 /**
- * Token Light Controls — Classic Light 0.2.0
+ * Token Light Controls — Classic Light 0.3.0
  * Foundry VTT V14
  *
  * A small, dependency-free Light panel for selected tokens.
@@ -52,7 +52,7 @@ const PRESETS = {
 };
 
 Hooks.once("init", () => {
-  console.info(`${TLC.id} | initialized (0.2.0)`);
+  console.info(`${TLC.id} | initialized (0.3.0)`);
 });
 
 Hooks.on("getSceneControlButtons", (controls) => {
@@ -79,6 +79,11 @@ Hooks.on("getSceneControlButtons", (controls) => {
   };
 });
 
+// Add the familiar Torch-style flame button to the Token HUD (opened by
+// right-clicking a token). The button is implemented here, so the separate
+// Torch module is no longer required.
+Hooks.on("renderTokenHUD", (hud, html) => addTokenHudTorchButton(hud, html));
+
 Hooks.on("controlToken", () => refreshPanel(true));
 Hooks.on("deleteToken", () => refreshPanel());
 Hooks.on("canvasReady", () => refreshPanel());
@@ -88,6 +93,93 @@ function getSelectedTokenDocuments() {
   return (canvas?.tokens?.controlled ?? [])
     .map((token) => token?.document)
     .filter(Boolean);
+}
+
+function getHudRoot(hud, html) {
+  if (html instanceof HTMLElement) return html;
+  if (html?.[0] instanceof HTMLElement) return html[0];
+  if (hud?.element instanceof HTMLElement) return hud.element;
+  if (hud?._element instanceof HTMLElement) return hud._element;
+  return null;
+}
+
+function getHudTokenDocument(hud) {
+  const candidates = [
+    hud?.object?.document,
+    hud?.document,
+    hud?.object
+  ];
+  return candidates.find((candidate) => candidate
+    && typeof candidate.update === "function"
+    && typeof candidate.getFlag === "function") ?? null;
+}
+
+function addTokenHudTorchButton(hud, html) {
+  const root = getHudRoot(hud, html);
+  const doc = getHudTokenDocument(hud);
+  if (!root || !doc) {
+    console.warn(`${TLC.id} | could not add Token HUD torch button: HUD root or TokenDocument unavailable`);
+    return;
+  }
+
+  // Prevent duplicates if another render hook runs on the same DOM.
+  if (root.querySelector(".tlc-token-hud-torch")) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "control-icon tlc-token-hud-torch";
+  button.dataset.tokenId = doc.id;
+  button.dataset.tooltip = "Fackel an/aus";
+  button.setAttribute("aria-label", "Fackel an/aus");
+  button.setAttribute("aria-pressed", "false");
+  button.innerHTML = '<i class="fa-solid fa-fire" aria-hidden="true"></i>';
+  updateTokenHudTorchButton(button, doc);
+
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.disabled) return;
+
+    button.disabled = true;
+    try {
+      const active = doc.getFlag(TLC.id, TLC.flagActive) === true;
+      if (active) {
+        await restoreTorch(doc);
+        ui.notifications?.info(`Fackel ausgeschaltet: ${doc.name ?? "Token"}.`);
+      } else {
+        await enableTorch(doc);
+        ui.notifications?.info(`Fackel eingeschaltet: ${doc.name ?? "Token"}.`);
+      }
+    } catch (error) {
+      console.error(`${TLC.id} | Token HUD torch toggle failed`, error);
+      ui.notifications?.error(`Fackel konnte für ${doc.name ?? "Token"} nicht umgeschaltet werden. Details stehen in der Konsole.`);
+    } finally {
+      updateTokenHudTorchButton(button, doc);
+      button.disabled = false;
+      refreshPanel(true);
+    }
+  });
+
+  // Foundry's Token HUD uses .col.left for its left-hand controls. Prepending
+  // places the flame at the top, like the original Torch HUD button.
+  const leftColumn = root.querySelector(".col.left, .left.col");
+  const fallbackColumn = root.querySelector(".col");
+  const target = leftColumn ?? fallbackColumn;
+  if (target) {
+    target.prepend(button);
+  } else {
+    console.warn(`${TLC.id} | Token HUD layout did not expose a .col.left element`);
+    root.prepend(button);
+  }
+}
+
+function updateTokenHudTorchButton(button, doc) {
+  if (!button || !doc) return;
+  const active = doc.getFlag(TLC.id, TLC.flagActive) === true;
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", String(active));
+  button.dataset.tooltip = active ? "Fackel ausschalten" : "Fackel einschalten";
+  button.title = active ? "Fackel ausschalten" : "Fackel einschalten";
 }
 
 function togglePanel() {
@@ -363,26 +455,40 @@ async function toggleTorchForSelection() {
 }
 
 async function enableTorch(doc) {
+  const alreadyActive = doc.getFlag(TLC.id, TLC.flagActive) === true;
   const existingBackup = doc.getFlag(TLC.id, TLC.flagBackup);
-  if (!existingBackup) {
+  const createdBackup = !alreadyActive || !existingBackup;
+
+  // Snapshot the token's own light configuration before changing it. Unlike
+  // the Torch module, this does not restore the actor's Prototype Token.
+  if (createdBackup) {
     const current = doc.light?.toObject?.() ?? doc.light ?? {};
     await doc.setFlag(TLC.id, TLC.flagBackup, deepClone(current));
   }
-  await doc.update({ light: {
-    bright: PRESETS.torch.bright,
-    dim: PRESETS.torch.dim,
-    color: PRESETS.torch.color,
-    angle: PRESETS.torch.angle,
-    alpha: 0.5,
-    attenuation: 0.5,
-    luminosity: 0.5,
-    contrast: 0,
-    coloration: 1,
-    saturation: 0,
-    shadows: 0.2,
-    animation: deepClone(PRESETS.torch.animation)
-  }});
-  await doc.setFlag(TLC.id, TLC.flagActive, true);
+
+  try {
+    await doc.update({ light: {
+      bright: PRESETS.torch.bright,
+      dim: PRESETS.torch.dim,
+      color: PRESETS.torch.color,
+      angle: PRESETS.torch.angle,
+      alpha: 0.5,
+      attenuation: 0.5,
+      luminosity: 0.5,
+      contrast: 0,
+      coloration: 1,
+      saturation: 0,
+      shadows: 0.2,
+      animation: deepClone(PRESETS.torch.animation)
+    }});
+    await doc.setFlag(TLC.id, TLC.flagActive, true);
+  } catch (error) {
+    // Do not leave a phantom backup behind if the light write failed.
+    if (createdBackup) {
+      try { await doc.unsetFlag(TLC.id, TLC.flagBackup); } catch (_) { /* preserve original error */ }
+    }
+    throw error;
+  }
 }
 
 async function restoreTorch(doc) {
@@ -390,6 +496,8 @@ async function restoreTorch(doc) {
   if (backup && typeof backup === "object") {
     await doc.update({ light: deepClone(backup) });
   } else {
+    // No snapshot exists (for example after an interrupted migration): switch
+    // off the radii only and leave the token's other light properties intact.
     await doc.update({ light: { bright: 0, dim: 0 } });
   }
   await doc.unsetFlag(TLC.id, TLC.flagBackup);
