@@ -12,4 +12,5 @@ A standalone Foundry VTT V14 module with a compact Light panel and a Torch-style
 6. Right-click a token: the flame button appears at the top of the left side of the Token HUD. Click it to toggle the torch.
 
 
-<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/4effb5b4-b6b0-433e-a6e4-3afa190b1a79" />
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/88646349-866e-4001-8b9a-ee4c0e6c1388" />
+
