@@ -2,7 +2,7 @@
   "id": "token-light-controls",
   "title": "Token Light Controls — Classic Light",
   "description": "A compact Light panel plus a Torch-style flame button in the Token HUD, with per-token light backup and restore.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "authors": [
     {
       "name": "Token Light Controls contributors"

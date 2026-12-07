@@ -1,5 +1,5 @@
 /**
- * Token Light Controls — Classic Light 0.3.0
+ * Token Light Controls — Classic Light 0.3.1
  * Foundry VTT V14
  *
  * A small, dependency-free Light panel for selected tokens.
@@ -10,7 +10,8 @@ const TLC = {
   id: "token-light-controls",
   toolName: "tokenLightControls",
   flagBackup: "torchBackup",
-  flagActive: "torchActive"
+  flagActive: "torchActive",
+  flagSettings: "torchSettings"
 };
 
 let panel = null;
@@ -52,7 +53,7 @@ const PRESETS = {
 };
 
 Hooks.once("init", () => {
-  console.info(`${TLC.id} | initialized (0.3.0)`);
+  console.info(`${TLC.id} | initialized (0.3.1)`);
 });
 
 Hooks.on("getSceneControlButtons", (controls) => {
@@ -144,10 +145,10 @@ function addTokenHudTorchButton(hud, html) {
     try {
       const active = doc.getFlag(TLC.id, TLC.flagActive) === true;
       if (active) {
-        await restoreTorch(doc);
+        await turnTorchOff(doc);
         ui.notifications?.info(`Fackel ausgeschaltet: ${doc.name ?? "Token"}.`);
       } else {
-        await enableTorch(doc);
+        await enableTorch(doc, getConfiguredTorchSettings(doc));
         ui.notifications?.info(`Fackel eingeschaltet: ${doc.name ?? "Token"}.`);
       }
     } catch (error) {
@@ -237,7 +238,7 @@ function renderPanel() {
           <button type="button" class="tlc-torch-button"><i class="fa-solid fa-fire" aria-hidden="true"></i> Fackel an</button>
           <button type="button" class="tlc-off-button"><i class="fa-solid fa-power-off" aria-hidden="true"></i> Licht aus</button>
         </div>
-        <p class="tlc-help">Die Fackel speichert die vorherige Beleuchtung jedes Tokens und stellt sie beim Ausschalten wieder her.</p>
+        <p class="tlc-help">„Fackel an“ verwendet die eingestellten Lichtwerte. „Fackel aus“ und „Licht aus“ schalten die Beleuchtung vollständig aus.</p>
       </section>
 
       <section class="tlc-section">
@@ -436,6 +437,13 @@ async function applyPanelSettings() {
   const results = await Promise.allSettled(tokens.map(async (doc) => {
     // Only clear the torch backup after the light update succeeded.
     await doc.update(buildLightUpdate(settings));
+    await doc.setFlag(TLC.id, TLC.flagSettings, {
+      bright: settings.bright,
+      dim: settings.dim,
+      color: settings.color,
+      angle: settings.angle,
+      animation: deepClone(settings.animation)
+    });
     await doc.unsetFlag(TLC.id, TLC.flagBackup);
     await doc.unsetFlag(TLC.id, TLC.flagActive);
   }));
@@ -449,29 +457,74 @@ async function toggleTorchForSelection() {
   setBusy(true, "Schalte Fackel …");
 
   const allTorchActive = tokens.every((doc) => doc.getFlag(TLC.id, TLC.flagActive) === true);
-  const results = await Promise.allSettled(tokens.map((doc) => allTorchActive ? restoreTorch(doc) : enableTorch(doc)));
-  finishBatch(results, tokens.length, allTorchActive ? "Vorherige Beleuchtung wiederhergestellt" : "Fackel eingeschaltet");
+  const torchSettings = getConfiguredTorchSettings(tokens[0]);
+  const results = await Promise.allSettled(tokens.map((doc) => allTorchActive
+    ? turnTorchOff(doc)
+    : enableTorch(doc, torchSettings)));
+  finishBatch(results, tokens.length, allTorchActive ? "Fackel ausgeschaltet" : "Fackel eingeschaltet");
   refreshPanel(true);
 }
 
-async function enableTorch(doc) {
+function getConfiguredTorchSettings(doc) {
+  // When the selected token is represented in the open panel, use the values
+  // currently shown there instead of silently forcing the hard-coded 20/40 preset.
+  const selected = getSelectedTokenDocuments();
+  const panelSettings = panel?.isConnected
+    && doc
+    && selected.some((candidate) => candidate.id === doc.id)
+    ? readPanelSettings()
+    : null;
+
+  if (panelSettings && (panelSettings.bright > 0 || panelSettings.dim > 0)) {
+    return {
+      ...panelSettings,
+      enabled: true,
+      dim: Math.max(panelSettings.dim, panelSettings.bright)
+    };
+  }
+
+  // Keep the user's custom torch values on the token even while its light is
+  // off, because the visible bright/dim radii become 0/0 after switching off.
+  const savedSettings = doc?.getFlag(TLC.id, TLC.flagSettings);
+  if (savedSettings && typeof savedSettings === "object"
+      && (Number(savedSettings.bright) > 0 || Number(savedSettings.dim) > 0)) {
+    return deepClone(savedSettings);
+  }
+
+  return deepClone(PRESETS.torch);
+}
+
+async function enableTorch(doc, settings = PRESETS.torch) {
   const alreadyActive = doc.getFlag(TLC.id, TLC.flagActive) === true;
   const existingBackup = doc.getFlag(TLC.id, TLC.flagBackup);
   const createdBackup = !alreadyActive || !existingBackup;
 
-  // Snapshot the token's own light configuration before changing it. Unlike
-  // the Torch module, this does not restore the actor's Prototype Token.
+  // Preserve the token's prior light data so its non-radius properties remain
+  // available when the light is switched off.
   if (createdBackup) {
     const current = doc.light?.toObject?.() ?? doc.light ?? {};
     await doc.setFlag(TLC.id, TLC.flagBackup, deepClone(current));
   }
 
+  const bright = Number(settings?.bright ?? PRESETS.torch.bright);
+  const dim = Math.max(Number(settings?.dim ?? PRESETS.torch.dim), bright);
+  const color = normalizeHex(settings?.color) ?? PRESETS.torch.color;
+  const angle = Number(settings?.angle ?? PRESETS.torch.angle);
+  const animation = settings?.animation ?? PRESETS.torch.animation;
+
   try {
+    await doc.setFlag(TLC.id, TLC.flagSettings, {
+      bright,
+      dim,
+      color,
+      angle,
+      animation: deepClone(animation)
+    });
     await doc.update({ light: {
-      bright: PRESETS.torch.bright,
-      dim: PRESETS.torch.dim,
-      color: PRESETS.torch.color,
-      angle: PRESETS.torch.angle,
+      bright,
+      dim,
+      color,
+      angle,
       alpha: 0.5,
       attenuation: 0.5,
       luminosity: 0.5,
@@ -479,7 +532,7 @@ async function enableTorch(doc) {
       coloration: 1,
       saturation: 0,
       shadows: 0.2,
-      animation: deepClone(PRESETS.torch.animation)
+      animation: deepClone(animation)
     }});
     await doc.setFlag(TLC.id, TLC.flagActive, true);
   } catch (error) {
@@ -491,15 +544,19 @@ async function enableTorch(doc) {
   }
 }
 
-async function restoreTorch(doc) {
+async function turnTorchOff(doc) {
+  // The torch-off action must actually switch the token dark. Restoring a
+  // previous non-zero radius here made users press the separate Light Off
+  // button a second time. Preserve the other light properties, but zero both
+  // radii and clear the torch bookkeeping flags.
   const backup = doc.getFlag(TLC.id, TLC.flagBackup);
-  if (backup && typeof backup === "object") {
-    await doc.update({ light: deepClone(backup) });
-  } else {
-    // No snapshot exists (for example after an interrupted migration): switch
-    // off the radii only and leave the token's other light properties intact.
-    await doc.update({ light: { bright: 0, dim: 0 } });
-  }
+  const light = backup && typeof backup === "object"
+    ? deepClone(backup)
+    : deepClone(doc.light?.toObject?.() ?? doc.light ?? {});
+
+  light.bright = 0;
+  light.dim = 0;
+  await doc.update({ light });
   await doc.unsetFlag(TLC.id, TLC.flagBackup);
   await doc.unsetFlag(TLC.id, TLC.flagActive);
 }
@@ -509,11 +566,7 @@ async function turnLightOffForSelection() {
   if (!tokens.length) return warnNoTokens();
   setBusy(true, "Schalte Licht aus …");
 
-  const results = await Promise.allSettled(tokens.map(async (doc) => {
-    // If the torch toggle owns a backup, restore it instead of destroying it.
-    if (doc.getFlag(TLC.id, TLC.flagActive) === true) return restoreTorch(doc);
-    return doc.update({ light: { bright: 0, dim: 0 } });
-  }));
+  const results = await Promise.allSettled(tokens.map((doc) => turnTorchOff(doc)));
   finishBatch(results, tokens.length, "Licht ausgeschaltet");
   refreshPanel(true);
 }
